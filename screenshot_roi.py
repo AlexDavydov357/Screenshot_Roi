@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import sys
 from wx.lib.embeddedimage import PyEmbeddedImage
+from version import VERSION, VERSION_FULL  # версия — только в version.py
 
 # Проверка на wxPython Phoenix (для совместимости)
 if not hasattr(wx, 'Display'):
@@ -259,6 +260,7 @@ class ROISelectorPanel(wx.ScrolledWindow):
         self.Bind(wx.EVT_LEFT_UP, self.on_left_up)
         self.Bind(wx.EVT_MOTION, self.on_motion)
         self.Bind(wx.EVT_LEFT_DCLICK, self.on_left_dclick)
+        self.Bind(wx.EVT_MOUSE_CAPTURE_LOST, self.on_capture_lost)
         self.Bind(wx.EVT_SIZE, self.on_size)
         self.Bind(wx.EVT_KEY_DOWN, self.on_key_down)
 
@@ -339,10 +341,25 @@ class ROISelectorPanel(wx.ScrolledWindow):
             else:
                 self.start_point = point
                 self.current_point = point
+        if (self.drag or self.start_point) and not self.HasCapture():
+            # Захват мыши: движение и отпускание кнопки приходят в панель, даже если курсор
+            # ушёл за её пределы (выше или ниже скриншота); координаты прижимаются к краю изображения
+            self.CaptureMouse()
         self.Refresh()
+
+    def on_capture_lost(self, event):
+        """Захват мыши потерян (например, переключились на другое окно) — завершаем текущее действие."""
+        self._finish_mouse_action()
 
     def on_left_up(self, event):
         """Отпускание мыши: завершает рисование стрелки, перенос объекта или выделение ROI."""
+        if self.HasCapture():
+            self.ReleaseMouse()
+        self._finish_mouse_action()
+        event.Skip()
+
+    def _finish_mouse_action(self):
+        """Завершает рисование стрелки, перенос объекта или выделение ROI."""
         if self.drag:
             drag, self.drag = self.drag, None
             if drag["mode"] == "arrow":
@@ -759,7 +776,7 @@ class ROISelectorPanel(wx.ScrolledWindow):
 
             Область сначала размывается, затем уменьшается до крупных блоков и растягивается обратно
             без сглаживания. Прежнее изображение кладётся в историю (отменяется как обрезка),
-            выделение остаётся на месте. Возвращает False, если область не выбрана или пустая.
+            выделение после блюра снимается. Возвращает False, если область не выбрана или пустая.
             """
         if not self.final_roi:
             return False
@@ -775,6 +792,7 @@ class ROISelectorPanel(wx.ScrolledWindow):
         self._push_history()
         self.original_pil = self.original_pil.copy()  # блюр меняет только скриншот, стрелки и надписи не трогает
         self.original_pil.paste(pixelated, (x1, y1))
+        self.final_roi = None  # после блюра выделение снимается
         self._update_display_image()
         self.Refresh()
         return True
@@ -825,7 +843,7 @@ class ROISelectorPanel(wx.ScrolledWindow):
 
 class MainFrame(wx.Frame):
     def __init__(self):
-        super().__init__(None, title="Screenshot ROI Tool — Multi-Monitor", size=(1200, 800))
+        super().__init__(None, title=f"Screenshot ROI Tool v{VERSION} — Multi-Monitor", size=(1200, 800))
 
         self.SetIcon(wx.Icon(_screen_shot_icon_32.GetBitmap()))
         # Инициализация кэша скриншота
@@ -1115,6 +1133,7 @@ class MainFrame(wx.Frame):
                 grid.Add(wx.StaticText(dlg, label=action))
 
             sizer = wx.BoxSizer(wx.VERTICAL)
+            sizer.Add(wx.StaticText(dlg, label=f"Screenshot ROI Tool, версия {VERSION_FULL}"), 0, wx.LEFT | wx.TOP, 15)
             sizer.Add(grid, 1, wx.ALL | wx.EXPAND, 15)
             sizer.Add(dlg.CreateButtonSizer(wx.OK), 0, wx.ALL | wx.ALIGN_RIGHT, 10)
             dlg.SetSizerAndFit(sizer)

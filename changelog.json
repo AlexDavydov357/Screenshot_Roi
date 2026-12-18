@@ -69,14 +69,47 @@
     "items": [
       {
         "text": "Добавлена функция блюра, для областей где надо скрыть тексти или изображения",
-        "committed": true
+        "committed": false
       },
       {
         "text": "Дабалено рисование стрелок, текста",
-        "committed": true
+        "committed": false
       },
       {
         "text": "Исправлен баг, когда нельзя сбросить выделенную область",
+        "committed": false
+      }
+    ]
+  },
+  {
+    "date": "22/10/26",
+    "items": [
+      {
+        "text": "Исправлено выделение: при выходе курсора за пределы скриншота (выше или ниже) рамка продолжает двигаться, отпускание ЛКМ в любом месте завершает выделение (захват мыши). То же для рисования стрелок и переноса объектов",
+        "committed": true
+      },
+      {
+        "text": "После «Заблюрить» выделение снимается",
+        "committed": true
+      },
+      {
+        "text": "Добавлено версионирование по схеме MobiTherm: version.py — единственный источник версии MAJOR.MINOR.ГГММДД (+ хеш коммита)",
+        "committed": true
+      },
+      {
+        "text": "Версия показывается в заголовке окна и в окне «Управление» (F1)",
+        "committed": true
+      },
+      {
+        "text": "make_version.py перед сборкой пишет _build_info.py, file_version_info.txt и ставит git-тег v<версия>",
+        "committed": true
+      },
+      {
+        "text": "build_exe.bat вызывает make_version.py, exe собирается как dist\\screenshot_roi_v<версия>.exe с версией в свойствах файла",
+        "committed": true
+      },
+      {
+        "text": "_build_info.py и file_version_info.txt добавлены в .gitignore",
         "committed": true
       }
     ]

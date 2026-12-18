@@ -98,3 +98,7 @@ combined.png
 TestImage.bmp
 cutedParts2.bin
 SIEMENS_PLC/
+
+# Данные сборки (создаёт make_version.py)
+_build_info.py
+file_version_info.txt
